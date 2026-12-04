@@ -7,9 +7,18 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const serverPath = new URL("./server.js", import.meta.url).pathname;
 
+// Pass our environment through: the SDK's default child environment is a
+// small allowlist, which would strip proxy variables (HTTPS_PROXY and
+// friends) that the server's fetch may need to reach the GitHub API.
+const childEnv: Record<string, string> = {};
+for (const [key, value] of Object.entries(process.env)) {
+  if (typeof value === "string") childEnv[key] = value;
+}
+
 const transport = new StdioClientTransport({
   command: "node",
   args: [serverPath],
+  env: childEnv,
 });
 
 const client = new Client({ name: "fleet-test-client", version: "0.1.0" });

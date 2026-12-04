@@ -39,7 +39,9 @@ Smoke test against live public GitHub data:
 npm run test:client
 ```
 
-That spawns the server over stdio, lists the tools and resources, reads the widget resource, and calls the tools for real.
+That spawns the server over stdio, lists the tools and resources, reads the widget resource, and calls the tools for real. If the unauthenticated GitHub rate limit is exhausted on your network (common on shared IPs), run `npm run test:fixture` instead: it replays recorded real API responses from `test-fixtures/` through a local stub and runs the same checks offline.
+
+One environment note: the server reaches the GitHub API with Node's `fetch`, which honors the standard `HTTPS_PROXY` style environment variables on current Node versions. If you run the server behind a proxy, make sure your MCP client passes those variables to the server process instead of spawning it with a stripped environment. The smoke test client in this repo passes its full environment through for exactly that reason.
 
 ## Connect it to ChatGPT as a developer mode app
 

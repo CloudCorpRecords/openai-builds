@@ -1,8 +1,12 @@
 // Public GitHub API access only. No token, no key, no auth header.
 // Unauthenticated GitHub API calls are rate limited per IP, which is
 // fine for a demo app and is called out in the README.
+//
+// GITHUB_API_BASE exists for tests: the fixture test points it at a
+// local stub that replays recorded responses (see test-fixtures/).
+// The default is the real public API and needs no key either way.
 
-const API = "https://api.github.com";
+const API = process.env.GITHUB_API_BASE ?? "https://api.github.com";
 
 export const DEFAULT_USERNAME = "CloudCorpRecords";
 
