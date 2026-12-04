@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GitHub Fleet Card</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family:
+          ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+      }
+      .card {
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      .head {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .head img {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+      }
+      .name {
+        font-size: 18px;
+        font-weight: 650;
+      }
+      .sub {
+        opacity: 0.75;
+        font-size: 13px;
+      }
+      .bio {
+        margin: 10px 0 4px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .stats {
+        display: flex;
+        gap: 16px;
+        font-size: 13px;
+        margin: 10px 0 14px;
+      }
+      .stats b {
+        font-size: 15px;
+      }
+      h2 {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.7;
+        margin: 14px 0 8px;
+      }
+      .repo {
+        padding: 9px 0;
+        border-top: 1px solid rgba(127, 127, 127, 0.25);
+      }
+      .repo a {
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .repo .meta {
+        font-size: 12.5px;
+        opacity: 0.75;
+      }
+      .repo .desc {
+        font-size: 13.5px;
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+      .empty {
+        opacity: 0.7;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="root">
+      <p class="empty">Waiting for GitHub data from the host app.</p>
+    </div>
+    <script>
+      // This widget renders the structuredContent of the get_fleet_overview
+      // tool. It makes no network calls of its own: the host (ChatGPT, or
+      // any MCP Apps host) hands it the tool output.
+      //
+      // Two delivery paths are supported:
+      //  1. ChatGPT / OpenAI Apps SDK: window.openai.toolOutput, updated via
+      //     the openai:set_globals event.
+      //  2. MCP Apps standard: a ui/notifications/tool-result postMessage
+      //     carrying structuredContent.
+
+      function esc(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render(data) {
+        if (!data || !data.username) return;
+        var repos = (data.topRepos || [])
+          .map(function (r) {
+            return (
+              '<div class="repo">' +
+              '<a href="' +
+              esc(r.url) +
+              '" target="_blank" rel="noreferrer">' +
+              esc(r.name) +
+              "</a>" +
+              '<div class="meta">' +
+              esc(r.stars) +
+              " stars" +
+              (r.language ? " · " + esc(r.language) : "") +
+              " · " +
+              esc(r.forks) +
+              " forks</div>" +
+              (r.description
+                ? '<div class="desc">' + esc(r.description) + "</div>"
+                : "") +
+              "</div>"
+            );
+          })
+          .join("");
+        document.getElementById("root").innerHTML =
+          '<div class="head">' +
+          '<img src="' +
+          esc(data.avatarUrl) +
+          '" alt="" />' +
+          "<div>" +
+          '<div class="name">' +
+          esc(data.name || data.username) +
+          "</div>" +
+          '<div class="sub">@' +
+          esc(data.username) +
+          " · on GitHub since " +
+          esc(String(data.accountCreatedAt || "").slice(0, 4)) +
+          "</div>" +
+          "</div>" +
+          "</div>" +
+          (data.bio ? '<p class="bio">' + esc(data.bio) + "</p>" : "") +
+          '<div class="stats">' +
+          "<span><b>" +
+          esc(data.publicRepos) +
+          "</b> public repos</span>" +
+          "<span><b>" +
+          esc(data.followers) +
+          "</b> followers</span>" +
+          "<span><b>" +
+          esc(data.following) +
+          "</b> following</span>" +
+          "</div>" +
+          "<h2>Top repositories by stars</h2>" +
+          (repos || '<p class="empty">No public repositories yet.</p>');
+      }
+
+      if (window.openai && window.openai.toolOutput) {
+        render(window.openai.toolOutput);
+      }
+      window.addEventListener("openai:set_globals", function (event) {
+        var globals = event && event.detail && event.detail.globals;
+        if (globals && globals.toolOutput) render(globals.toolOutput);
+      });
+      window.addEventListener("message", function (event) {
+        var msg = event.data;
+        if (
+          msg &&
+          msg.method === "ui/notifications/tool-result" &&
+          msg.params &&
+          msg.params.structuredContent
+        ) {
+          render(msg.params.structuredContent);
+        }
+      });
+    </script>
+  </body>
+</html>
