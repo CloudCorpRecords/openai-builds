@@ -49,10 +49,17 @@ try {
     arguments: {},
   });
   console.log("OVERVIEW isError:", overview.isError === true);
-  console.log(
-    "OVERVIEW structuredContent:",
-    JSON.stringify(overview.structuredContent, null, 2).slice(0, 1500),
-  );
+  if (overview.isError) {
+    console.log(
+      "OVERVIEW error content:",
+      JSON.stringify(overview.content).slice(0, 500),
+    );
+  } else {
+    console.log(
+      "OVERVIEW structuredContent:",
+      JSON.stringify(overview.structuredContent, null, 2).slice(0, 1500),
+    );
+  }
 
   const repos = await client.callTool({
     name: "get_top_repos",
